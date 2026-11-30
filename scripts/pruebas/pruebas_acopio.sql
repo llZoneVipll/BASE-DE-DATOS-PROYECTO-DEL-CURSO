@@ -626,9 +626,9 @@ BEGIN
 
     INSERT INTO tmp_pruebas_bujaico
     VALUES (
-        'Relacion N:M pallet y contenedor',
-        IF(v_error = 0, 'PASS', 'FAIL'),
-        'Comprueba si el mismo pallet puede asociarse a dos contenedores'
+        'Un pallet no se consolida en dos contenedores a la vez',
+        IF(v_error = 1, 'PASS', 'FAIL'),
+        'La N:M se guarda en consolidacion, pero un pallet ya asignado no se carga en otro contenedor'
     );
 
     -- 8. Actualizacion de cajas
