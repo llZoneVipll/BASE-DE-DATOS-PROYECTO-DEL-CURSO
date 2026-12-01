@@ -1,15 +1,13 @@
--- =====================================================================
--- Archivo : 05_objetos_acopio_embarque.sql
--- Dueño   : Bujaico
--- Contenido: Funciones, triggers, procedimientos y vistas de Acopio, Calidad y Embarque (peso neto pagable, tarifa por kg, pallets, consolidación, despacho, trazabilidad reversa, liquidación).
--- =====================================================================
-
+-- Archivo: 05_objetos_acopio_embarque.sql
+-- Autor: Bujaico
+-- Contenido: Objetos de acopio, calidad y embarque
 
 SET NAMES utf8mb4;
 USE agro_trazabilidad;
 
 DELIMITER $$
 
+-- Calcular el peso neto pagable
 DROP FUNCTION IF EXISTS fn_peso_neto $$
 CREATE FUNCTION fn_peso_neto(
     p_bruto DECIMAL(12,3),
@@ -29,6 +27,7 @@ BEGIN
     RETURN p_bruto - p_tara - p_descarte;
 END $$
 
+-- Obtener la tarifa vigente
 DROP FUNCTION IF EXISTS fn_tarifa_kg $$
 CREATE FUNCTION fn_tarifa_kg(
     p_calibre INT UNSIGNED,
@@ -57,6 +56,7 @@ BEGIN
     RETURN v_precio;
 END $$
 
+-- Registrar ticket de acopio
 DROP PROCEDURE IF EXISTS sp_registrar_ticket $$
 CREATE PROCEDURE sp_registrar_ticket(
     IN p_codigo VARCHAR(50),
@@ -81,6 +81,7 @@ BEGIN
     SELECT LAST_INSERT_ID() AS id_ticket;
 END $$
 
+-- Registrar el control de calidad
 DROP PROCEDURE IF EXISTS sp_registrar_control_calidad $$
 CREATE PROCEDURE sp_registrar_control_calidad(
     IN p_ticket BIGINT UNSIGNED,
@@ -115,6 +116,7 @@ BEGIN
     SELECT LAST_INSERT_ID() AS id_control_calidad;
 END $$
 
+-- Registrar la liquidacion del ticket
 DROP PROCEDURE IF EXISTS sp_registrar_liquidacion $$
 CREATE PROCEDURE sp_registrar_liquidacion(
     IN p_ticket BIGINT UNSIGNED,
@@ -169,6 +171,7 @@ BEGIN
     SELECT LAST_INSERT_ID() AS id_liquidacion;
 END $$
 
+-- Registrar un pallet
 DROP PROCEDURE IF EXISTS sp_armar_pallet $$
 CREATE PROCEDURE sp_armar_pallet(
     IN p_codigo VARCHAR(80),
@@ -181,7 +184,7 @@ BEGIN
     SELECT LAST_INSERT_ID() AS id_pallet;
 END $$
 
--- Relacion "conforma" (Ticket N:M Pallet): un pallet reune fruta de varios tickets
+-- Asociar tickets a un pallet
 DROP PROCEDURE IF EXISTS sp_agregar_ticket_pallet $$
 CREATE PROCEDURE sp_agregar_ticket_pallet(
     IN p_ticket BIGINT UNSIGNED,
@@ -222,7 +225,7 @@ BEGIN
     VALUES (p_ticket, p_pallet, p_cantidad_cajas, p_peso_neto_kg);
 END $$
 
--- La cantidad de cajas del pallet es un atributo derivado: la mantienen estos triggers
+-- Actualizar la cantidad de cajas del pallet
 DROP TRIGGER IF EXISTS trg_ticket_pallet_ai_cajas $$
 CREATE TRIGGER trg_ticket_pallet_ai_cajas
 AFTER INSERT ON ticket_pallet
@@ -253,7 +256,7 @@ BEGIN
     WHERE id_pallet = OLD.id_pallet;
 END $$
 
--- Entidad asociativa Consolidacion (Pallet N:M Contenedor): reglas al consolidar
+-- Validar la consolidacion del pallet
 DROP TRIGGER IF EXISTS trg_consolidacion_bi_valida $$
 CREATE TRIGGER trg_consolidacion_bi_valida
 BEFORE INSERT ON consolidacion
@@ -280,6 +283,7 @@ BEGIN
     END IF;
 END $$
 
+-- Consolidar el pallet en un contenedor
 DROP PROCEDURE IF EXISTS sp_consolidar_pallet $$
 CREATE PROCEDURE sp_consolidar_pallet(
     IN p_pallet BIGINT UNSIGNED,
@@ -305,7 +309,7 @@ BEGIN
     COMMIT;
 END $$
 
--- Un contenedor se despacha en un embarque (0..1); un embarque agrupa 1..N contenedores
+-- Asignar un contenedor a un embarque
 DROP PROCEDURE IF EXISTS sp_asignar_contenedor_embarque $$
 CREATE PROCEDURE sp_asignar_contenedor_embarque(
     IN p_contenedor BIGINT UNSIGNED,
@@ -325,6 +329,7 @@ BEGIN
     END IF;
 END $$
 
+-- Validar el despacho del contenedor
 DROP TRIGGER IF EXISTS trg_contenedor_maritimo_bu_despacho $$
 CREATE TRIGGER trg_contenedor_maritimo_bu_despacho
 BEFORE UPDATE ON contenedor_maritimo
@@ -340,8 +345,7 @@ BEGIN
                 SET MESSAGE_TEXT = 'Faltan datos del embarque: el contenedor no tiene embarque asignado';
         END IF;
 
-        -- naviera, puertos y rango de temperatura son obligatorios en el embarque;
-        -- aqui se exige ademas que ya tenga fecha de zarpe
+        -- Verificar los datos y la fecha de zarpe
         IF NOT EXISTS (
             SELECT 1 FROM embarque_maritimo
             WHERE id_embarque = NEW.id_embarque
@@ -362,6 +366,7 @@ BEGIN
     END IF;
 END $$
 
+-- Despachar el contenedor
 DROP PROCEDURE IF EXISTS sp_despachar_contenedor $$
 CREATE PROCEDURE sp_despachar_contenedor(IN p_contenedor BIGINT UNSIGNED)
 BEGIN
@@ -394,8 +399,7 @@ BEGIN
     COMMIT;
 END $$
 
--- Control de ingreso a planta: ademas de estar habilitado, en la fecha de cosecha el lote
--- debe tener certificacion vigente y no estar en periodo de carencia
+-- Validar los requisitos del lote antes del acopio
 DROP TRIGGER IF EXISTS trg_ticket_acopio_bi_valida $$
 CREATE TRIGGER trg_ticket_acopio_bi_valida
 BEFORE INSERT ON ticket_acopio
@@ -430,7 +434,7 @@ BEGIN
     END IF;
 END $$
 
--- Informacion de pago: no se liquida ni se paga a un productor sin entidad financiera y cuenta
+-- Verificar los datos bancarios del productor
 DROP TRIGGER IF EXISTS trg_liquidacion_bi_pago $$
 CREATE TRIGGER trg_liquidacion_bi_pago
 BEFORE INSERT ON liquidacion
@@ -451,6 +455,7 @@ BEGIN
     END IF;
 END $$
 
+-- Validar los datos antes del pago
 DROP TRIGGER IF EXISTS trg_liquidacion_bu_pago $$
 CREATE TRIGGER trg_liquidacion_bu_pago
 BEFORE UPDATE ON liquidacion
@@ -473,8 +478,214 @@ BEGIN
     END IF;
 END $$
 
+-- Mantenimiento de calibre
+DROP PROCEDURE IF EXISTS sp_mantenimiento_calibre $$
+CREATE PROCEDURE sp_mantenimiento_calibre(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_calibre INT UNSIGNED,
+    IN p_codigo VARCHAR(30),
+    IN p_descripcion VARCHAR(120)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO calibre (codigo, descripcion)
+        VALUES (p_codigo, p_descripcion);
+
+        SET p_id_calibre = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE calibre
+        SET codigo = p_codigo,
+            descripcion = p_descripcion
+        WHERE id_calibre = p_id_calibre;
+    END IF;
+END $$
+
+-- Mantenimiento de destino comercial
+DROP PROCEDURE IF EXISTS sp_mantenimiento_destino_comercial $$
+CREATE PROCEDURE sp_mantenimiento_destino_comercial(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_destino INT UNSIGNED,
+    IN p_nombre VARCHAR(80),
+    IN p_descripcion VARCHAR(200)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO destino_comercial (nombre, descripcion)
+        VALUES (p_nombre, p_descripcion);
+
+        SET p_id_destino = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE destino_comercial
+        SET nombre = p_nombre,
+            descripcion = p_descripcion
+        WHERE id_destino_comercial = p_id_destino;
+    END IF;
+END $$
+
+-- Mantenimiento de tarifa
+DROP PROCEDURE IF EXISTS sp_mantenimiento_tarifa $$
+CREATE PROCEDURE sp_mantenimiento_tarifa(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_tarifa BIGINT UNSIGNED,
+    IN p_calibre INT UNSIGNED,
+    IN p_destino INT UNSIGNED,
+    IN p_precio DECIMAL(12,4),
+    IN p_desde DATE,
+    IN p_hasta DATE
+)
+BEGIN
+    -- Evitar tarifas con vigencias que se cruzan
+    IF p_accion IN ('INSERT', 'UPDATE') THEN
+        IF EXISTS (
+            SELECT 1 FROM tarifa
+            WHERE id_calibre = p_calibre
+              AND id_destino_comercial = p_destino
+              AND (p_accion = 'INSERT' OR id_tarifa <> p_id_tarifa)
+              AND (p_hasta IS NULL OR vigencia_desde <= p_hasta)
+              AND (vigencia_hasta IS NULL OR vigencia_hasta >= p_desde)
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe una tarifa para esas fechas';
+        END IF;
+    END IF;
+
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO tarifa (id_calibre, id_destino_comercial, precio_kg_pen,
+                            vigencia_desde, vigencia_hasta)
+        VALUES (p_calibre, p_destino, p_precio, p_desde, p_hasta);
+
+        SET p_id_tarifa = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE tarifa
+        SET id_calibre = p_calibre,
+            id_destino_comercial = p_destino,
+            precio_kg_pen = p_precio,
+            vigencia_desde = p_desde,
+            vigencia_hasta = p_hasta
+        WHERE id_tarifa = p_id_tarifa;
+    END IF;
+END $$
+
+-- Mantenimiento de naviera
+DROP PROCEDURE IF EXISTS sp_mantenimiento_naviera $$
+CREATE PROCEDURE sp_mantenimiento_naviera(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_naviera INT UNSIGNED,
+    IN p_nombre VARCHAR(120)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO naviera (nombre)
+        VALUES (p_nombre);
+
+        SET p_id_naviera = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE naviera
+        SET nombre = p_nombre
+        WHERE id_naviera = p_id_naviera;
+    END IF;
+END $$
+
+-- Mantenimiento de puerto
+DROP PROCEDURE IF EXISTS sp_mantenimiento_puerto $$
+CREATE PROCEDURE sp_mantenimiento_puerto(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_puerto INT UNSIGNED,
+    IN p_nombre VARCHAR(120),
+    IN p_pais CHAR(2)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO puerto (nombre, pais)
+        VALUES (p_nombre, p_pais);
+
+        SET p_id_puerto = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE puerto
+        SET nombre = p_nombre,
+            pais = p_pais
+        WHERE id_puerto = p_id_puerto;
+    END IF;
+END $$
+
+-- Mantenimiento de contenedor
+DROP PROCEDURE IF EXISTS sp_mantenimiento_contenedor $$
+CREATE PROCEDURE sp_mantenimiento_contenedor(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_contenedor BIGINT UNSIGNED,
+    IN p_numero VARCHAR(20)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO contenedor_maritimo (numero_contenedor)
+        VALUES (p_numero);
+
+        SET p_id_contenedor = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM contenedor_maritimo
+            WHERE id_contenedor = p_id_contenedor AND estado <> 'DESPACHADO'
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Contenedor no disponible';
+        END IF;
+
+        UPDATE contenedor_maritimo
+        SET numero_contenedor = p_numero
+        WHERE id_contenedor = p_id_contenedor AND estado <> 'DESPACHADO';
+    END IF;
+END $$
+
+-- Mantenimiento de embarque
+DROP PROCEDURE IF EXISTS sp_mantenimiento_embarque $$
+CREATE PROCEDURE sp_mantenimiento_embarque(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_embarque BIGINT UNSIGNED,
+    IN p_codigo VARCHAR(60),
+    IN p_naviera INT UNSIGNED,
+    IN p_puerto_salida INT UNSIGNED,
+    IN p_puerto_destino INT UNSIGNED,
+    IN p_temperatura_min DECIMAL(5,2),
+    IN p_temperatura_max DECIMAL(5,2),
+    IN p_fecha_programada DATETIME
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO embarque_maritimo (codigo_embarque, id_naviera,
+            id_puerto_salida, id_puerto_destino, temperatura_min_c,
+            temperatura_max_c, fecha_programada)
+        VALUES (p_codigo, p_naviera, p_puerto_salida, p_puerto_destino,
+            p_temperatura_min, p_temperatura_max, p_fecha_programada);
+
+        SET p_id_embarque = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM embarque_maritimo
+            WHERE id_embarque = p_id_embarque AND fecha_zarpe IS NULL
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Embarque no disponible';
+        END IF;
+
+        UPDATE embarque_maritimo
+        SET codigo_embarque = p_codigo,
+            id_naviera = p_naviera,
+            id_puerto_salida = p_puerto_salida,
+            id_puerto_destino = p_puerto_destino,
+            temperatura_min_c = p_temperatura_min,
+            temperatura_max_c = p_temperatura_max,
+            fecha_programada = p_fecha_programada
+        WHERE id_embarque = p_id_embarque AND fecha_zarpe IS NULL;
+    END IF;
+END $$
+
 DELIMITER ;
 
+-- Consultar el origen de los pallets
 CREATE OR REPLACE VIEW vw_trazabilidad_reversa AS
 SELECT p.codigo_pallet, tp.cantidad_cajas, t.codigo_ticket,
        l.codigo_lote, pa.codigo_catastral,
@@ -490,6 +701,7 @@ LEFT JOIN consolidacion cs ON cs.id_pallet = p.id_pallet
 LEFT JOIN contenedor_maritimo co ON co.id_contenedor = cs.id_contenedor
 LEFT JOIN embarque_maritimo em ON em.id_embarque = co.id_embarque;
 
+-- Consultar las liquidaciones por productor
 CREATE OR REPLACE VIEW vw_liquidacion_productor AS
 SELECT pr.id_productor, pr.nombre_completo,
        COUNT(*) AS tickets_liquidados,
