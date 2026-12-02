@@ -178,6 +178,121 @@ BEGIN
     END IF;
 END//
 
+-- Mantenimiento de tipo de asociacion
+DROP PROCEDURE IF EXISTS sp_mantenimiento_tipo_asociacion//
+CREATE PROCEDURE sp_mantenimiento_tipo_asociacion(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_tipo_asociacion INT UNSIGNED,
+    IN p_nombre VARCHAR(80)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO tipo_asociacion (nombre)
+        VALUES (p_nombre);
+
+        SET p_id_tipo_asociacion = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE tipo_asociacion
+        SET nombre = p_nombre
+        WHERE id_tipo_asociacion = p_id_tipo_asociacion;
+    END IF;
+END//
+
+-- Mantenimiento de entidad financiera
+DROP PROCEDURE IF EXISTS sp_mantenimiento_entidad_financiera//
+CREATE PROCEDURE sp_mantenimiento_entidad_financiera(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_entidad_financiera INT UNSIGNED,
+    IN p_nombre VARCHAR(120)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO entidad_financiera (nombre)
+        VALUES (p_nombre);
+
+        SET p_id_entidad_financiera = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE entidad_financiera
+        SET nombre = p_nombre
+        WHERE id_entidad_financiera = p_id_entidad_financiera;
+    END IF;
+END//
+
+-- Mantenimiento de ubigeo (su llave es el codigo de 6 digitos, no es AUTO_INCREMENT)
+DROP PROCEDURE IF EXISTS sp_mantenimiento_ubigeo//
+CREATE PROCEDURE sp_mantenimiento_ubigeo(
+    IN p_accion VARCHAR(10),
+    INOUT p_codigo_ubigeo CHAR(6),
+    IN p_departamento VARCHAR(80),
+    IN p_provincia VARCHAR(80),
+    IN p_distrito VARCHAR(80)
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO ubigeo (codigo_ubigeo, departamento, provincia, distrito)
+        VALUES (p_codigo_ubigeo, p_departamento, p_provincia, p_distrito);
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE ubigeo
+        SET departamento = p_departamento,
+            provincia = p_provincia,
+            distrito = p_distrito
+        WHERE codigo_ubigeo = p_codigo_ubigeo;
+    END IF;
+END//
+
+-- Mantenimiento de producto fitosanitario
+DROP PROCEDURE IF EXISTS sp_mantenimiento_producto_fitosanitario//
+CREATE PROCEDURE sp_mantenimiento_producto_fitosanitario(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_producto_fitosanitario INT UNSIGNED,
+    IN p_nombre VARCHAR(120),
+    IN p_registro_senasa VARCHAR(60),
+    IN p_periodo_carencia_dias INT UNSIGNED
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO producto_fitosanitario (nombre, registro_senasa, periodo_carencia_dias)
+        VALUES (p_nombre, NULLIF(TRIM(p_registro_senasa), ''), p_periodo_carencia_dias);
+
+        SET p_id_producto_fitosanitario = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE producto_fitosanitario
+        SET nombre = p_nombre,
+            registro_senasa = NULLIF(TRIM(p_registro_senasa), ''),
+            periodo_carencia_dias = p_periodo_carencia_dias
+        WHERE id_producto_fitosanitario = p_id_producto_fitosanitario;
+    END IF;
+END//
+
+-- Mantenimiento de inspector
+DROP PROCEDURE IF EXISTS sp_mantenimiento_inspector//
+CREATE PROCEDURE sp_mantenimiento_inspector(
+    IN p_accion VARCHAR(10),
+    INOUT p_id_inspector BIGINT UNSIGNED,
+    IN p_numero_documento VARCHAR(20),
+    IN p_nombre_completo VARCHAR(160),
+    IN p_autorizado BOOLEAN
+)
+BEGIN
+    IF p_accion = 'INSERT' THEN
+        INSERT INTO inspector (numero_documento, nombre_completo, autorizado)
+        VALUES (p_numero_documento, p_nombre_completo, COALESCE(p_autorizado, TRUE));
+
+        SET p_id_inspector = LAST_INSERT_ID();
+
+    ELSEIF p_accion = 'UPDATE' THEN
+        UPDATE inspector
+        SET numero_documento = p_numero_documento,
+            nombre_completo = p_nombre_completo,
+            autorizado = COALESCE(p_autorizado, autorizado)
+        WHERE id_inspector = p_id_inspector;
+    END IF;
+END//
+
 -- Trigger para validar que el lote cumpla requisitos antes de habilitarlo para cosecha
 DROP TRIGGER IF EXISTS trg_valida_habilitacion_lote//
 CREATE TRIGGER trg_valida_habilitacion_lote
