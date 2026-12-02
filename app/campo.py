@@ -5,6 +5,8 @@ from db import DatabaseConfigurationError, get_connection
 
 bp_campo = Blueprint("campo", __name__)
 MAX_CODIGO_LOTE = 40
+MAX_CODIGO_PARCELA = 60
+LIMITE_COINCIDENCIAS = 50
 ESTADO_HABILITADO = "HABILITADO_PARA_COSECHA"
 
 CONSULTA_LOTE = """
@@ -16,9 +18,17 @@ CONSULTA_LOTE = """
     FROM lote_agricola l
     JOIN parcela pa ON pa.id_parcela = l.id_parcela
     JOIN productor pr ON pr.id_productor = pa.id_productor
-    WHERE l.codigo_lote = %s
-    ORDER BY l.id_lote
+    WHERE l.id_lote = %s AND l.codigo_lote = %s
     LIMIT 1
+"""
+
+CONSULTA_LOTES = """
+    SELECT l.id_lote, l.codigo_lote, l.especie, l.estado,
+           pa.codigo_catastral, pr.nombre_completo AS productor
+    FROM lote_agricola l
+    JOIN parcela pa ON pa.id_parcela = l.id_parcela
+    JOIN productor pr ON pr.id_productor = pa.id_productor
+    WHERE l.codigo_lote = %s
 """
 
 CONSULTA_CERTIFICACIONES = """
@@ -51,9 +61,9 @@ CONSULTA_TRATAMIENTOS = """
 """
 
 CONSULTA_HABILITADOS = """
-    SELECT codigo_lote, codigo_catastral, productor, especie, estado
+    SELECT id_lote, codigo_lote, codigo_catastral, productor, especie, estado
     FROM vw_lotes_habilitables
-    ORDER BY codigo_lote
+    ORDER BY codigo_catastral, id_lote
     LIMIT 20
 """
 
@@ -69,11 +79,39 @@ def _consulta(cursor, sql, parametros=None):
     return cursor.fetchall()
 
 
+def _lote_por_id(cursor, id_lote, codigo):
+    cursor.execute(CONSULTA_LOTE, (id_lote, codigo))
+    return cursor.fetchone()
+
+
+def _buscar_lotes(cursor, codigo, parcela):
+    sql = CONSULTA_LOTES
+    parametros = [codigo]
+    if parcela:
+        sql += " AND pa.codigo_catastral LIKE %s"
+        parametros.append(f"%{parcela}%")
+    sql += " ORDER BY pa.codigo_catastral, l.id_lote LIMIT 50"
+    cursor.execute(sql, parametros)
+    return cursor.fetchall()
+
+
+def _detalle_lote(cursor, lote):
+    return (
+        _consulta(cursor, CONSULTA_CERTIFICACIONES, (lote["id_parcela"],)),
+        _consulta(cursor, CONSULTA_INSPECCIONES, (lote["id_lote"],)),
+        _consulta(cursor, CONSULTA_TRATAMIENTOS, (lote["id_lote"],)),
+    )
+
+
 @bp_campo.get("/campo")
 def ver():
     entrada = request.args.get("lote")
+    parcela_entrada = request.args.get("parcela")
+    id_lote = request.args.get("id_lote", type=int)
     codigo = entrada.strip() if entrada is not None else ""
-    lote, certificaciones, inspecciones, tratamientos = None, [], [], []
+    parcela = parcela_entrada.strip() if parcela_entrada is not None else ""
+    lote, coincidencias = None, []
+    certificaciones, inspecciones, tratamientos = [], [], []
     habilitados = []
     error = None
     status = 200
@@ -81,8 +119,11 @@ def ver():
     if entrada is not None and not codigo:
         error = "Ingresa un código de lote."
         status = 400
-    elif entrada is not None and len(codigo) > MAX_CODIGO_LOTE:
+    elif len(codigo) > MAX_CODIGO_LOTE:
         error = f"El código de lote debe tener hasta {MAX_CODIGO_LOTE} caracteres."
+        status = 400
+    elif len(parcela) > MAX_CODIGO_PARCELA:
+        error = f"El código catastral debe tener hasta {MAX_CODIGO_PARCELA} caracteres."
         status = 400
 
     if error is None:
@@ -90,21 +131,24 @@ def ver():
             with get_connection().cursor(dictionary=True) as cursor:
                 habilitados = _consulta(cursor, CONSULTA_HABILITADOS)
                 if entrada is not None:
-                    cursor.execute(CONSULTA_LOTE, (codigo,))
-                    lote = cursor.fetchone()
-                    if lote:
-                        certificaciones = _consulta(
-                            cursor, CONSULTA_CERTIFICACIONES, (lote["id_parcela"],)
-                        )
-                        inspecciones = _consulta(
-                            cursor, CONSULTA_INSPECCIONES, (lote["id_lote"],)
-                        )
-                        tratamientos = _consulta(
-                            cursor, CONSULTA_TRATAMIENTOS, (lote["id_lote"],)
-                        )
+                    if id_lote is not None:
+                        lote = _lote_por_id(cursor, id_lote, codigo)
+                        if lote is None:
+                            error = "El lote indicado no existe o no coincide con el código."
+                            status = 404
                     else:
-                        error = "No se encontró un lote con ese código."
-                        status = 404
+                        coincidencias = _buscar_lotes(cursor, codigo, parcela)
+                        if len(coincidencias) == 1:
+                            lote = _lote_por_id(
+                                cursor, coincidencias[0]["id_lote"], codigo
+                            )
+                        elif not coincidencias:
+                            error = "No se encontraron lotes con ese código."
+                            status = 404
+                    if lote:
+                        certificaciones, inspecciones, tratamientos = (
+                            _detalle_lote(cursor, lote)
+                        )
         except (DatabaseConfigurationError, MySQLError) as exc:
             current_app.logger.error(
                 "Consulta de campo fallida (%s, código MySQL: %s).",
@@ -115,10 +159,13 @@ def ver():
             status = 503
 
     return render_template(
-        "campo.html", codigo=codigo, lote=lote, certificaciones=certificaciones,
-        inspecciones=inspecciones, tratamientos=tratamientos,
-        habilitados=habilitados, error=error, estado_habilitado=ESTADO_HABILITADO,
-        max_codigo=MAX_CODIGO_LOTE,
+        "campo.html", codigo=codigo, parcela=parcela, id_lote=id_lote,
+        lote=lote, coincidencias=coincidencias,
+        certificaciones=certificaciones, inspecciones=inspecciones,
+        tratamientos=tratamientos, habilitados=habilitados, error=error,
+        estado_habilitado=ESTADO_HABILITADO, max_codigo=MAX_CODIGO_LOTE,
+        max_parcela=MAX_CODIGO_PARCELA,
+        limite_coincidencias=LIMITE_COINCIDENCIAS,
     ), status
 
 
@@ -165,27 +212,19 @@ def habilitar():
             error = f"El trigger rechazó la habilitación: {detalle}"
             status = 409
 
-    return _render_resultado(codigo, mensaje, error, status)
+    return _render_resultado(id_lote, codigo, mensaje, error, status)
 
 
-def _render_resultado(codigo, mensaje, error, status):
-    lote, certificaciones, inspecciones, tratamientos, habilitados = (
-        None, [], [], [], []
-    )
+def _render_resultado(id_lote, codigo, mensaje, error, status):
+    lote = None
+    certificaciones, inspecciones, tratamientos, habilitados = [], [], [], []
     try:
         with get_connection().cursor(dictionary=True) as cursor:
-            if codigo:
-                cursor.execute(CONSULTA_LOTE, (codigo,))
-                lote = cursor.fetchone()
+            if id_lote is not None and codigo:
+                lote = _lote_por_id(cursor, id_lote, codigo)
                 if lote:
-                    certificaciones = _consulta(
-                        cursor, CONSULTA_CERTIFICACIONES, (lote["id_parcela"],)
-                    )
-                    inspecciones = _consulta(
-                        cursor, CONSULTA_INSPECCIONES, (lote["id_lote"],)
-                    )
-                    tratamientos = _consulta(
-                        cursor, CONSULTA_TRATAMIENTOS, (lote["id_lote"],)
+                    certificaciones, inspecciones, tratamientos = (
+                        _detalle_lote(cursor, lote)
                     )
             habilitados = _consulta(cursor, CONSULTA_HABILITADOS)
     except (DatabaseConfigurationError, MySQLError) as exc:
@@ -199,8 +238,11 @@ def _render_resultado(codigo, mensaje, error, status):
             status = 503
 
     return render_template(
-        "campo.html", codigo=codigo, lote=lote, certificaciones=certificaciones,
+        "campo.html", codigo=codigo, id_lote=id_lote, lote=lote,
+        coincidencias=[], certificaciones=certificaciones,
         inspecciones=inspecciones, tratamientos=tratamientos,
         habilitados=habilitados, error=error, mensaje=mensaje,
         estado_habilitado=ESTADO_HABILITADO, max_codigo=MAX_CODIGO_LOTE,
+        max_parcela=MAX_CODIGO_PARCELA,
+        limite_coincidencias=LIMITE_COINCIDENCIAS,
     ), status

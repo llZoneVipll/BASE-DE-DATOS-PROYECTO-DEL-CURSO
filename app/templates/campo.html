@@ -8,8 +8,12 @@
     <div class="search-row">
         <input id="lote" name="lote" value="{{ codigo }}" type="text"
                maxlength="{{ max_codigo }}" autocomplete="off" spellcheck="false" required>
+        <input id="parcela" name="parcela" value="{{ parcela }}" type="text"
+               maxlength="{{ max_parcela }}" autocomplete="off" spellcheck="false"
+               placeholder="Código catastral (opcional)">
         <button type="submit">Consultar</button>
     </div>
+    <p class="hint">El código de lote se repite entre parcelas: usa el código catastral para acotar.</p>
 </form>
 
 {% if error %}
@@ -17,6 +21,36 @@
 {% endif %}
 {% if mensaje %}
     <p class="notice success" role="status">{{ mensaje }}</p>
+{% endif %}
+
+{% if coincidencias %}
+<section class="results" aria-labelledby="titulo-coincidencias">
+    <h2 id="titulo-coincidencias">Coincidencias para <span class="code">{{ codigo }}</span></h2>
+    <p class="notice">Hay varios lotes con ese código. Elige uno por su parcela.</p>
+    <div class="table-scroll" role="region" aria-label="Coincidencias" tabindex="0">
+        <table>
+            <thead><tr>
+                <th scope="col">Parcela</th><th scope="col">Productor</th>
+                <th scope="col">Especie</th><th scope="col">Estado</th>
+                <th scope="col">Acción</th>
+            </tr></thead>
+            <tbody>
+            {% for m in coincidencias %}
+                <tr>
+                    <td>{{ m.codigo_catastral }}</td>
+                    <td>{{ m.productor }}</td>
+                    <td>{{ m.especie }}</td>
+                    <td><span class="pill">{{ m.estado }}</span></td>
+                    <td><a href="{{ url_for('campo.ver', lote=m.codigo_lote, id_lote=m.id_lote) }}">Ver lote</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if coincidencias|length >= limite_coincidencias %}
+        <p class="hint">Se muestran los primeros {{ limite_coincidencias }} resultados; afina con el código catastral.</p>
+    {% endif %}
+</section>
 {% endif %}
 
 {% if lote %}
@@ -147,7 +181,7 @@
             <tbody>
             {% for h in habilitados %}
                 <tr>
-                    <td><a href="{{ url_for('campo.ver', lote=h.codigo_lote) }}">{{ h.codigo_lote }}</a></td>
+                    <td><a href="{{ url_for('campo.ver', lote=h.codigo_lote, id_lote=h.id_lote) }}">{{ h.codigo_lote }}</a></td>
                     <td>{{ h.codigo_catastral }}</td>
                     <td>{{ h.productor }}</td>
                     <td>{{ h.especie }}</td>
