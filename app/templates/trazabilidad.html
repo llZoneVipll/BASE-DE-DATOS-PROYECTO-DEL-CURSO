@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Buscar pallet | Trazabilidad agroexportadora{% endblock %}
+{% block content %}
+<h1>Buscar pallet</h1>
+
+<form class="search" method="get" action="{{ url_for('trazabilidad.buscar') }}">
+    <label for="pallet">Código de pallet</label>
+    <div class="search-row">
+        <input id="pallet" name="pallet" value="{{ codigo }}" type="text"
+               maxlength="{{ max_codigo }}" autocomplete="off" spellcheck="false" required>
+        <button type="submit">Buscar</button>
+    </div>
+    <a class="demo-link" href="{{ url_for('trazabilidad.buscar', pallet=pallet_demo) }}">
+        Probar con {{ pallet_demo }}
+    </a>
+</form>
+
+{% if error %}
+    <p class="notice error" role="alert">{{ error }}</p>
+{% elif filas is not none %}
+    <section class="results" aria-labelledby="titulo-resultados">
+        <h2 id="titulo-resultados">Pallet <span class="code">{{ codigo }}</span></h2>
+        {% if filas %}
+            <div class="table-scroll" role="region" aria-label="Resultados de trazabilidad" tabindex="0">
+                <table aria-labelledby="titulo-resultados">
+                    <thead><tr>
+                        {% for campo, nombre in columnas %}<th scope="col">{{ nombre }}</th>{% endfor %}
+                    </tr></thead>
+                    <tbody>
+                    {% for fila in filas %}
+                        <tr>
+                            {% for campo, nombre in columnas %}
+                                <td>{{ fila[campo] if fila[campo] is not none else "Sin asignar" }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="notice">No se encontraron registros de trazabilidad para este código.</p>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}
