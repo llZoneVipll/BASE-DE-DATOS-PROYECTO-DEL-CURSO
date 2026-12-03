@@ -1,0 +1,23 @@
+Respaldo de la rama dev · d7105bb86e44af747fb5737cf51d73a73bc2ea30
+MySQL Community Server 8.0.46
+
+Instalación limpia y ejecución de 08_pruebas.sql: 97 aprobadas, 0 fallidas.
+Generación con usr_respaldo, sin la opción --databases y con --hex-blob y
+--default-character-set=utf8mb4, necesarias para conservar la columna POLYGON
+de parcela y los acentos del texto.
+Restauración correcta en una segunda instancia, esquema verificacion_respaldo.
+La instancia de restauración no contiene el esquema agro_trazabilidad.
+Coinciden los objetos; la tabla parcela restaura 200 filas y el texto conserva
+las tildes.
+
+tablas	24
+vistas	4
+procedimientos	26
+funciones	3
+triggers	12
+ticket_demo	0
+ticket_pruebas	0
+trigger_renombrado	1
+
+SHA-256
+68A90B2164BE5C19BAC2436E842FFD0267C2EAB68C11BDF5C04D1BDF839AD75A  agro_trazabilidad_dev_d7105bb.sql

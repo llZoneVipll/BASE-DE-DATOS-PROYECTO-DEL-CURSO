@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Trazabilidad agroexportadora{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <nav class="container" aria-label="Navegación principal">
+            <a class="brand" href="{{ url_for('inicio') }}">Trazabilidad agroexportadora</a>
+            <a href="{{ url_for('trazabilidad.buscar') }}"{% if request.blueprint == 'trazabilidad' %} aria-current="page"{% endif %}>Pallets</a>
+            <a href="{{ url_for('campo.ver') }}"{% if request.blueprint == 'campo' %} aria-current="page"{% endif %}>Campo</a>
+            <a href="{{ url_for('acopio.pantalla') }}"{% if request.blueprint == 'acopio' %} aria-current="page"{% endif %}>Acopio</a>
+        </nav>
+    </header>
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

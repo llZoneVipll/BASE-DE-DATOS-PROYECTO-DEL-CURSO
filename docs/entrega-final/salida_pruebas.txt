@@ -1,0 +1,164 @@
+tabla	filas
+productor	100
+parcela	200
+lote_agricola	300
+certificacion	230
+tratamiento_fitosanitario	500
+inspeccion_pre_cosecha	300
+inspectores_catalogo	inspectores_autorizados	inspectores_no_autorizados
+6	5	1
+estado	cantidad
+EN_INSPECCION	17
+HABILITADO_PARA_COSECHA	261
+BLOQUEADO	22
+inspecciones_con_inspector_no_autorizado
+0
+tratamientos_con_carencia_inconsistente
+0
+parcelas_sin_certificacion_vigente
+0
+tickets	toneladas_recibidas	toneladas_netas_pagables
+800	179.5	157.9
+liquidaciones	importe_total_pen	pallets	cajas_en_pallets	lineas_ticket_pallet	consolidaciones	contenedores	embarques
+800	662034.69	140	13977	850	140	8	4
+estado	contenedores
+DESPACHADO	6
+EN_CARGA	1
+PLANIFICADO	1
+estado	pallets
+DESPACHADO	120
+ASIGNADO	20
+n	prueba	resultado	detalle
+1	C1 Fecha de liberación = aplicación + carencia	PASS	carencia 14 días: 2026-06-15 08:00:00
+2	C2 Un lote nuevo no puede registrarse ya habilitado	PASS	Error: un lote nuevo no puede registrarse como HABILITADO_PARA_COSECHA; requiere inspeccion aprobada.
+3	C3 Sin certificación no se habilita el lote	PASS	Error: La parcela no tiene certificación vigente.
+4	C4 Certificación vencida no habilita el lote	PASS	Error: La parcela no tiene certificación vigente.
+5	C5 Sin inspección aprobada no se habilita el lote	PASS	Error: El lote no cuenta con inspección aprobada.
+6	C6 Inspector no autorizado no puede emitir el acta	PASS	Error: el acta de inspeccion debe ser emitida por un inspector autorizado.
+7	C7 Inspección rechazada no habilita el lote	PASS	Error: El lote no cuenta con inspección aprobada.
+8	C8 El tratamiento guarda la carencia vigente al aplicar	PASS	guardada 14, catálogo 14
+9	C9 Lote en carencia activa no se habilita	PASS	Error: El lote está en período de carencia activo.
+10	C10 Lote que cumple todos los requisitos sí se habilita	PASS	HABILITADO_PARA_COSECHA
+11	C11 vw_lotes_habilitables muestra solo el lote habilitado	PASS	1 lote(s) de prueba en la vista
+12	C12 vw_certificaciones_vigentes_o_vencer clasifica VENCIDA y VIGENTE	PASS	NULL
+id_ticket
+1024
+id_ticket
+1025
+id_ticket
+1026
+id_control_calidad
+1024
+id_control_calidad
+1026
+id_liquidacion
+1024
+id_pallet
+256
+id_pallet
+257
+prueba	resultado	detalle
+Peso neto correcto	PASS	100 - 5 - 10 = 85
+Peso con descarte excesivo	PASS	Debe rechazar tara y descarte superiores al peso bruto
+Peso con tara negativa	PASS	Debe rechazar pesos negativos
+Tarifa vigente	PASS	Debe devolver el precio por kilogramo
+Tarifa inexistente	PASS	Debe rechazar una tarifa inexistente
+Tarifa fuera de vigencia	PASS	Debe rechazar una fecha sin tarifa vigente
+Registro de ticket valido	PASS	Ticket registrado correctamente
+Ticket con lote inexistente	PASS	Debe rechazar lotes inexistentes
+Ticket sin certificacion vigente	PASS	Debe impedir la recepcion sin certificacion vigente
+Ticket durante periodo de carencia	PASS	Debe bloquear la cosecha durante el periodo de carencia
+Control de calidad valido	PASS	El peso neto debe ser 85 kg
+Control de calidad con pesos invalidos	PASS	Debe rechazar un descarte excesivo
+Control de calidad duplicado	PASS	No debe permitir dos controles para un mismo ticket
+Liquidacion valida	PASS	Debe registrar la liquidacion
+Liquidacion sin control de calidad	PASS	Debe rechazar tickets sin control de calidad
+Liquidacion sin datos bancarios	PASS	Debe impedir liquidaciones sin datos bancarios
+Creacion de pallets	PASS	Se crean dos pallets con codigos diferentes
+Codigo de pallet duplicado	PASS	Debe impedir codigos de pallet duplicados
+Asignacion de ticket a pallet	PASS	El trigger debe actualizar la cantidad de cajas
+Peso excesivo al armar pallet	PASS	El peso asignado no debe superar el neto pagable
+Pallet con ticket nacional	PASS	Solo se permite paletizar fruta de exportacion
+Consolidacion de pallet vacio	PASS	Debe rechazar pallets sin tickets
+Consolidacion valida	PASS	Pallet asignado al contenedor
+Consolidacion con contenedor inexistente	PASS	Debe rechazar contenedores inexistentes
+Un pallet no se consolida en dos contenedores a la vez	PASS	La N:M se guarda en consolidacion, pero un pallet ya asignado no se carga en otro contenedor
+Actualizacion de cantidad de cajas	PASS	El trigger actualiza la cantidad de cajas
+Eliminacion de cajas del pallet	PASS	El trigger descuenta las cajas eliminadas
+Despacho sin embarque asignado	PASS	Debe impedir el despacho sin embarque
+Asignacion de contenedor a embarque	PASS	Contenedor asociado correctamente
+Asignacion a embarque inexistente	PASS	Debe rechazar embarques inexistentes
+Despacho de contenedor sin pallets	PASS	Debe impedir despachar contenedores vacios
+Despacho valido	PASS	Contenedor despachado correctamente
+Actualizacion de estado del pallet	PASS	El pallet debe quedar despachado
+Vista de trazabilidad reversa	PASS	Debe mostrar el productor y ticket de origen
+Vista de liquidacion por productor	PASS	Debe mostrar el peso y liquidacion del productor
+Limpieza de datos de prueba	PASS	No deben quedar datos del productor de prueba
+id_ticket
+1027
+id_control_calidad
+1027
+id_liquidacion
+1025
+n	prueba	resultado	detalle
+76	R1 Un lote habilitado, certificado y sin carencia ingresa a planta	PASS	ok
+77	R2 No se recibe fruta si la parcela no tenía certificación vigente ese día	PASS	La parcela no tiene certificacion vigente en la fecha de cosecha
+78	R3 No se recibe fruta de un lote en periodo de carencia	PASS	El lote esta en periodo de carencia en la fecha de cosecha
+79	R4 No se liquida a un productor sin entidad financiera o cuenta	PASS	Productor sin datos de pago: falta entidad financiera o numero de cuenta
+80	R5 Con datos de pago completos la liquidación se registra	PASS	ok
+prueba	resultado	detalle
+Registrar tipo de asociacion	PASS	NULL
+Modificar tipo de asociacion	PASS	NULL
+Rechazar tipo de asociacion repetido	PASS	Nombre unico
+Registrar entidad financiera	PASS	NULL
+Modificar entidad financiera	PASS	NULL
+Rechazar entidad financiera repetida	PASS	Nombre unico
+Registrar ubigeo	PASS	NULL
+Modificar ubigeo	PASS	NULL
+Rechazar ubigeo con formato invalido	PASS	Solo 6 digitos
+Rechazar ubigeo repetido	PASS	Codigo de ubigeo unico
+Registrar producto fitosanitario	PASS	NULL
+Rechazar producto con registro SENASA repetido	PASS	Registro unico
+Modificar producto fitosanitario	PASS	Registro vacio se guarda como NULL
+Rechazar producto con nombre repetido	PASS	Nombre unico
+Registrar inspector	PASS	NULL
+Modificar inspector	PASS	Se puede revocar la autorizacion
+Rechazar inspector con documento repetido	PASS	Documento unico
+Limpieza de registros de mantenimiento	PASS	NULL
+prueba	resultado	detalle
+Registrar calibre	PASS	NULL
+Modificar calibre	PASS	NULL
+Rechazar calibre repetido	PASS	Codigo unico
+Registrar destino comercial	PASS	NULL
+Modificar destino comercial	PASS	NULL
+Rechazar destino repetido	PASS	Nombre unico
+Registrar tarifa	PASS	NULL
+Modificar tarifa	PASS	NULL
+Rechazar tarifas superpuestas	PASS	Vigencias cruzadas
+Rechazar precio negativo	PASS	Precio mayor que cero
+Registrar naviera	PASS	NULL
+Modificar naviera	PASS	NULL
+Rechazar naviera repetida	PASS	Nombre unico
+Registrar puerto	PASS	NULL
+Modificar puerto	PASS	NULL
+Rechazar puerto repetido	PASS	Nombre y pais unicos
+Registrar contenedor	PASS	NULL
+Modificar contenedor	PASS	NULL
+Rechazar contenedor repetido	PASS	Numero unico
+Rechazar modificacion de contenedor despachado	PASS	Debe quedar bloqueado
+Registrar embarque	PASS	NULL
+Modificar embarque	PASS	NULL
+Rechazar temperaturas invalidas	PASS	Minima no puede superar la maxima
+Rechazar puertos iguales	PASS	Salida y destino deben ser distintos
+Rechazar modificacion de embarque zarpado	PASS	Debe quedar bloqueado
+Limpieza de registros de mantenimiento	PASS	NULL
+modulo	resultado	cantidad
+ACOPIO	PASS	36
+CAMPO	PASS	12
+MANT_ACOP	PASS	26
+MANT_CAMP	PASS	18
+PLANTA	PASS	5
+pruebas_totales	aprobadas	fallidas
+97	97	0
+productores_de_prueba_restantes	tickets_de_prueba_restantes
+0	0

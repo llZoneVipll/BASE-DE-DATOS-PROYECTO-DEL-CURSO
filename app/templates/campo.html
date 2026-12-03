@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Campo | Trazabilidad agroexportadora{% endblock %}
+{% block content %}
+<h1>Estado del lote y habilitación</h1>
+
+<form class="search" method="get" action="{{ url_for('campo.ver') }}">
+    <label for="lote">Código de lote</label>
+    <div class="search-row">
+        <input id="lote" name="lote" value="{{ codigo }}" type="text"
+               maxlength="{{ max_codigo }}" autocomplete="off" spellcheck="false" required>
+        <input id="parcela" name="parcela" value="{{ parcela }}" type="text"
+               maxlength="{{ max_parcela }}" autocomplete="off" spellcheck="false"
+               placeholder="Código catastral (opcional)">
+        <button type="submit">Consultar</button>
+    </div>
+    <p class="hint">El código de lote se repite entre parcelas: usa el código catastral para acotar.</p>
+</form>
+
+{% if error %}
+    <p class="notice error" role="alert">{{ error }}</p>
+{% endif %}
+{% if mensaje %}
+    <p class="notice success" role="status">{{ mensaje }}</p>
+{% endif %}
+
+{% if coincidencias %}
+<section class="results" aria-labelledby="titulo-coincidencias">
+    <h2 id="titulo-coincidencias">Coincidencias para <span class="code">{{ codigo }}</span></h2>
+    <p class="notice">Hay varios lotes con ese código. Elige uno por su parcela.</p>
+    <div class="table-scroll" role="region" aria-label="Coincidencias" tabindex="0">
+        <table>
+            <thead><tr>
+                <th scope="col">Parcela</th><th scope="col">Productor</th>
+                <th scope="col">Especie</th><th scope="col">Estado</th>
+                <th scope="col">Acción</th>
+            </tr></thead>
+            <tbody>
+            {% for m in coincidencias %}
+                <tr>
+                    <td>{{ m.codigo_catastral }}</td>
+                    <td>{{ m.productor }}</td>
+                    <td>{{ m.especie }}</td>
+                    <td><span class="pill">{{ m.estado }}</span></td>
+                    <td><a href="{{ url_for('campo.ver', lote=m.codigo_lote, id_lote=m.id_lote) }}">Ver lote</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if coincidencias|length >= limite_coincidencias %}
+        <p class="hint">Se muestran los primeros {{ limite_coincidencias }} resultados; afina con el código catastral.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if lote %}
+<section class="results" aria-labelledby="titulo-lote">
+    <h2 id="titulo-lote">Lote <span class="code">{{ lote.codigo_lote }}</span></h2>
+    <dl class="details">
+        <div><dt>Estado</dt><dd><span class="pill">{{ lote.estado }}</span></dd></div>
+        <div><dt>Especie / variedad</dt><dd>{{ lote.especie }}{% if lote.variedad %} - {{ lote.variedad }}{% endif %}</dd></div>
+        <div><dt>Productor</dt><dd>{{ lote.productor }} ({{ lote.numero_documento }})</dd></div>
+        <div><dt>Parcela</dt><dd>{{ lote.codigo_catastral }} - {{ lote.sector_agricola }}</dd></div>
+        <div><dt>Ubigeo</dt><dd>{{ lote.codigo_ubigeo }}</dd></div>
+        <div><dt>Fecha de siembra</dt><dd>{{ lote.fecha_siembra }}</dd></div>
+        <div><dt>Rendimiento estimado (tn)</dt><dd>{{ lote.rendimiento_estimado_tn if lote.rendimiento_estimado_tn is not none else "Sin dato" }}</dd></div>
+    </dl>
+
+    {% if lote.estado != estado_habilitado %}
+    <form class="actions" method="post" action="{{ url_for('campo.habilitar') }}">
+        <input type="hidden" name="lote" value="{{ lote.codigo_lote }}">
+        <input type="hidden" name="id_lote" value="{{ lote.id_lote }}">
+        <button type="submit">Habilitar para cosecha</button>
+        <p class="hint">El trigger valida certificación vigente, inspección aprobada y carencia cumplida.</p>
+    </form>
+    {% else %}
+    <p class="notice success">Este lote ya está habilitado para cosecha.</p>
+    {% endif %}
+</section>
+
+<section class="results" aria-labelledby="titulo-certificaciones">
+    <h2 id="titulo-certificaciones">Certificaciones de la parcela</h2>
+    {% if certificaciones %}
+    <div class="table-scroll" role="region" aria-label="Certificaciones" tabindex="0">
+        <table>
+            <thead><tr>
+                <th scope="col">Certificación</th><th scope="col">Código</th>
+                <th scope="col">Entidad</th><th scope="col">Desde</th>
+                <th scope="col">Hasta</th><th scope="col">Días</th>
+                <th scope="col">Estado</th>
+            </tr></thead>
+            <tbody>
+            {% for c in certificaciones %}
+                <tr>
+                    <td>{{ c.certificacion }}</td>
+                    <td>{{ c.codigo_certificacion }}</td>
+                    <td>{{ c.entidad_certificadora }}</td>
+                    <td>{{ c.fecha_inicio }}</td>
+                    <td>{{ c.fecha_fin }}</td>
+                    <td>{{ c.dias_para_vencer }}</td>
+                    <td><span class="pill">{{ c.estado_vigencia }}</span></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="notice">La parcela no tiene certificaciones registradas.</p>
+    {% endif %}
+</section>
+
+<section class="results" aria-labelledby="titulo-inspecciones">
+    <h2 id="titulo-inspecciones">Inspecciones pre-cosecha</h2>
+    {% if inspecciones %}
+    <div class="table-scroll" role="region" aria-label="Inspecciones" tabindex="0">
+        <table>
+            <thead><tr>
+                <th scope="col">Acta</th><th scope="col">Fecha</th>
+                <th scope="col">Resultado</th><th scope="col">Inspector</th>
+            </tr></thead>
+            <tbody>
+            {% for i in inspecciones %}
+                <tr>
+                    <td>{{ i.numero_acta }}</td>
+                    <td>{{ i.fecha_inspeccion }}</td>
+                    <td><span class="pill">{{ i.resultado }}</span></td>
+                    <td>{{ i.inspector }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="notice">No hay inspecciones registradas para este lote.</p>
+    {% endif %}
+</section>
+
+<section class="results" aria-labelledby="titulo-tratamientos">
+    <h2 id="titulo-tratamientos">Tratamientos fitosanitarios</h2>
+    {% if tratamientos %}
+    <div class="table-scroll" role="region" aria-label="Tratamientos" tabindex="0">
+        <table>
+            <thead><tr>
+                <th scope="col">Producto</th><th scope="col">Aplicación</th>
+                <th scope="col">Liberación</th><th scope="col">Carencia</th>
+            </tr></thead>
+            <tbody>
+            {% for t in tratamientos %}
+                <tr>
+                    <td>{{ t.producto }}</td>
+                    <td>{{ t.fecha_aplicacion }}</td>
+                    <td>{{ t.fecha_liberacion }}</td>
+                    <td>
+                        {% if t.carencia_activa %}
+                            <span class="pill danger">Activa</span>
+                        {% else %}
+                            <span class="pill">Cumplida</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="notice">No hay tratamientos registrados para este lote.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="results" aria-labelledby="titulo-habilitados">
+    <h2 id="titulo-habilitados">Lotes habilitados para cosecha</h2>
+    {% if habilitados %}
+    <div class="table-scroll" role="region" aria-label="Lotes habilitados" tabindex="0">
+        <table>
+            <thead><tr>
+                <th scope="col">Lote</th><th scope="col">Parcela</th>
+                <th scope="col">Productor</th><th scope="col">Especie</th>
+                <th scope="col">Estado</th>
+            </tr></thead>
+            <tbody>
+            {% for h in habilitados %}
+                <tr>
+                    <td><a href="{{ url_for('campo.ver', lote=h.codigo_lote, id_lote=h.id_lote) }}">{{ h.codigo_lote }}</a></td>
+                    <td>{{ h.codigo_catastral }}</td>
+                    <td>{{ h.productor }}</td>
+                    <td>{{ h.especie }}</td>
+                    <td><span class="pill">{{ h.estado }}</span></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="notice">Todavía no hay lotes habilitados. Consulta un lote y habilítalo.</p>
+    {% endif %}
+</section>
+{% endblock %}
