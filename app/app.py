@@ -6,6 +6,7 @@ from flask import Flask, redirect, url_for
 from db import close_connection
 from campo import bp_campo
 from trazabilidad import bp_trazabilidad
+from acopio import bp_acopio
 
 
 def create_app():
@@ -14,6 +15,7 @@ def create_app():
     app.teardown_appcontext(close_connection)
     app.register_blueprint(bp_trazabilidad)
     app.register_blueprint(bp_campo)
+    app.register_blueprint(bp_acopio)
 
     @app.get("/")
     def inicio():

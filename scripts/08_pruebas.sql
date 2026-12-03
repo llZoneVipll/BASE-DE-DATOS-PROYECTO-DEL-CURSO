@@ -14,6 +14,7 @@ SOURCE pruebas/pruebas_campo.sql;
 SOURCE pruebas/pruebas_acopio.sql;
 SOURCE pruebas/pruebas_reglas_planta.sql;
 SOURCE pruebas/pruebas_mantenimiento_campo.sql;
+SOURCE pruebas/pruebas_mantenimiento_acopio.sql;
 
 -- ---------------------------------------------------------------------
 -- RESUMEN

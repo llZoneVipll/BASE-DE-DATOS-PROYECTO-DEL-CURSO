@@ -12,6 +12,7 @@
             <a class="brand" href="{{ url_for('inicio') }}">Trazabilidad agroexportadora</a>
             <a href="{{ url_for('trazabilidad.buscar') }}"{% if request.blueprint == 'trazabilidad' %} aria-current="page"{% endif %}>Pallets</a>
             <a href="{{ url_for('campo.ver') }}"{% if request.blueprint == 'campo' %} aria-current="page"{% endif %}>Campo</a>
+            <a href="{{ url_for('acopio.pantalla') }}"{% if request.blueprint == 'acopio' %} aria-current="page"{% endif %}>Acopio</a>
         </nav>
     </header>
     <main class="container">

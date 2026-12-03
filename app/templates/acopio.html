@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Acopio{% endblock %}
+{% block content %}
+<style>
+    .acopio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; align-items: start; }
+    .acopio-panel { background: white; border: 1px solid #d7e0d9; border-radius: .75rem; padding: 1.15rem; }
+    .acopio-panel input, .acopio-panel select { width: 100%; min-height: 2.75rem; border: 1px solid #687c70; border-radius: .4rem; padding: .5rem; font: inherit; background: white; margin-bottom: .75rem; }
+    .acopio-panel button { width: 100%; margin-top: .3rem; }
+    .acopio-panel h2 { margin-bottom: 1rem; }
+    .acopio-resumen { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+    .acopio-resumen div { flex: 1 1 12rem; background: #e8f0e9; border-radius: .5rem; padding: .8rem; }
+    .acopio-resumen strong { display: block; font-size: 1.5rem; }
+    .acopio-buscar { margin-bottom: 1rem; }
+    .acopio-muted { color: #52665a; }
+</style>
+<h1>Acopio y control de calidad</h1>
+<p>Registra la recepción de fruta, el control de calidad y la liquidación del productor.</p>
+<p><a href="{{ url_for('acopio.pantalla', demo=1) }}">Cargar datos de ejemplo</a> · <a href="{{ url_for('acopio.pantalla') }}">Nuevo registro</a></p>
+{% if demo and ejemplo %}<p class="notice">Datos de demostración tomados de un ticket existente. Se generará un ticket nuevo con código DEMO.</p>{% endif %}
+{% if demo and not ejemplo %}<p class="notice error">No hay datos de ejemplo disponibles.</p>{% endif %}
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if mensaje %}<p class="notice" role="status">{{ mensaje }}</p>{% endif %}
+<form method="get" class="search acopio-buscar">
+    <label for="buscar_ticket">Buscar ticket registrado</label>
+    <div class="search-row">
+        <input id="buscar_ticket" name="ticket" list="tickets_recientes" value="{{ codigo }}" placeholder="Código del ticket" required>
+        <button>Buscar</button>
+    </div>
+    <datalist id="tickets_recientes">
+        {% for t in recientes %}<option value="{{ t.codigo_ticket }}">{{ t.estado }}</option>{% endfor %}
+    </datalist>
+</form>
+{% if codigo and not ticket and not error %}<p class="notice error">No se encontró el ticket.</p>{% endif %}
+{% if ticket %}
+<h2>Ticket {{ ticket.codigo_ticket }} · {{ ticket.estado }}</h2>
+<div class="acopio-resumen">
+    <div>Peso neto pagable<strong>{{ ticket.peso_neto_pagable_kg if ticket.peso_neto_pagable_kg is not none else '—' }} kg</strong></div>
+    <div>Precio por kg<strong>{% if ticket.precio_kg_aplicado_pen is not none %}S/ {{ '%.4f'|format(ticket.precio_kg_aplicado_pen) }}{% else %}—{% endif %}</strong></div>
+    <div>Importe total<strong>{% if ticket.importe_total_pen is not none %}S/ {{ '%.2f'|format(ticket.importe_total_pen) }}{% else %}—{% endif %}</strong></div>
+</div>
+{% endif %}
+{% set fecha_actual = ahora.strftime('%Y-%m-%dT%H:%M') %}
+<div class="acopio-grid">
+    <section class="acopio-panel">
+        <h2>1. Registrar ticket</h2>
+        <form method="post">
+            <input type="hidden" name="accion" value="ticket">
+            <input type="hidden" name="demo" value="{{ 1 if demo else 0 }}">
+            <label for="codigo">Código de ticket</label>
+            <input id="codigo" name="codigo" maxlength="50" required value="{{ request.form.get('codigo', codigo_demo if ejemplo and not ticket else '') }}">
+            <label for="lote">Lote agrícola</label>
+            <select id="lote" name="lote" required>
+                <option value="">Seleccionar lote</option>
+                {% for l in lotes %}
+                <option value="{{ l.id_lote }}" {% if request.form.get('lote', ejemplo.id_lote|string if ejemplo else '') == l.id_lote|string %}selected{% endif %}>{{ l.id_lote }} - {{ l.codigo_lote }} / Parcela {{ l.id_parcela }} - {{ l.estado }}</option>
+                {% endfor %}
+            </select>
+            <label for="cosecha">Fecha de cosecha</label>
+            <input id="cosecha" name="cosecha" type="date" required value="{{ request.form.get('cosecha', ejemplo.fecha_cosecha.isoformat() if ejemplo else ahora.date().isoformat()) }}">
+            <label for="recepcion">Fecha de recepción</label>
+            <input id="recepcion" name="recepcion" type="datetime-local" required value="{{ request.form.get('recepcion', ejemplo.fecha_recepcion.strftime('%Y-%m-%dT%H:%M') if ejemplo else fecha_actual) }}">
+            <label for="placa">Placa del vehículo (opcional)</label>
+            <input id="placa" name="placa" maxlength="15" value="{{ request.form.get('placa', 'DEM-123' if ejemplo else '') }}">
+            <button>Registrar ticket</button>
+        </form>
+    </section>
+    <section class="acopio-panel">
+        <h2>2. Control de calidad</h2>
+        {% if not ticket %}<p class="acopio-muted">Registra o busca un ticket primero.</p>
+        {% elif ticket.id_control_calidad %}<p class="notice">El ticket ya tiene control de calidad.</p>
+        {% else %}
+        <form method="post">
+            <input type="hidden" name="accion" value="calidad">
+            <input type="hidden" name="ticket" value="{{ ticket.codigo_ticket }}">
+            <input type="hidden" name="id_ticket" value="{{ ticket.id_ticket }}">
+            <input type="hidden" name="demo" value="{{ 1 if demo else 0 }}">
+            <label for="fecha_control">Fecha de control</label>
+            <input id="fecha_control" name="fecha_control" type="datetime-local" required value="{{ request.form.get('fecha_control', ejemplo.fecha_control.strftime('%Y-%m-%dT%H:%M') if ejemplo else fecha_actual) }}">
+            <label for="bruto">Peso bruto (kg)</label>
+            <input id="bruto" name="bruto" type="number" step="0.001" required value="{{ request.form.get('bruto', '100' if ejemplo else '') }}">
+            <label for="tara">Tara (kg)</label>
+            <input id="tara" name="tara" type="number" step="0.001" required value="{{ request.form.get('tara', '5' if ejemplo else '0') }}">
+            <label for="descarte">Descarte (kg)</label>
+            <input id="descarte" name="descarte" type="number" step="0.001" required value="{{ request.form.get('descarte', '10' if ejemplo else '0') }}">
+            <label for="calibre">Calibre</label>
+            <select id="calibre" name="calibre" required>
+                <option value="">Seleccionar calibre</option>
+                {% for c in calibres %}<option value="{{ c.id_calibre }}" {% if request.form.get('calibre', ejemplo.id_calibre|string if ejemplo else '') == c.id_calibre|string %}selected{% endif %}>{{ c.codigo }}</option>{% endfor %}
+            </select>
+            <label for="destino">Destino comercial</label>
+            <select id="destino" name="destino" required>
+                <option value="">Seleccionar destino</option>
+                {% for d in destinos %}<option value="{{ d.id_destino_comercial }}" {% if request.form.get('destino', ejemplo.id_destino_comercial|string if ejemplo else '') == d.id_destino_comercial|string %}selected{% endif %}>{{ d.nombre }}</option>{% endfor %}
+            </select>
+            <button>Registrar calidad</button>
+        </form>
+        {% endif %}
+    </section>
+    <section class="acopio-panel">
+        <h2>3. Liquidación</h2>
+        {% if not ticket or not ticket.id_control_calidad %}<p class="acopio-muted">Primero registra el control de calidad.</p>
+        {% elif ticket.id_liquidacion %}<p class="notice">El ticket ya fue liquidado.</p>
+        {% else %}
+        <form method="post">
+            <input type="hidden" name="accion" value="liquidacion">
+            <input type="hidden" name="ticket" value="{{ ticket.codigo_ticket }}">
+            <input type="hidden" name="id_ticket" value="{{ ticket.id_ticket }}">
+            <input type="hidden" name="demo" value="{{ 1 if demo else 0 }}">
+            <label for="fecha_liquidacion">Fecha de liquidación</label>
+            <input id="fecha_liquidacion" name="fecha_liquidacion" type="datetime-local" required value="{{ request.form.get('fecha_liquidacion', ejemplo.fecha_liquidacion.strftime('%Y-%m-%dT%H:%M') if ejemplo else fecha_actual) }}">
+            <p>MySQL obtendrá la tarifa vigente y calculará el importe.</p>
+            <button>Registrar liquidación</button>
+        </form>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
