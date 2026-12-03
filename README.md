@@ -82,8 +82,19 @@ Las pruebas identifican sus registros con el prefijo `TST-` y los eliminan al te
 la base queda exactamente como la dejaron las cargas. La salida de una ejecución real está en
 `docs/entrega-final/salida_pruebas.txt`.
 
-**Paso 3 — Levantar la aplicación.** Desde `app/`, copiar `.env.example` a `.env`, completar la
-contraseña y ejecutar `python app.py`.
+**Paso 3 — Levantar la aplicación.** La aplicación usa una cuenta propia de mínimo privilegio,
+`agro_app`, que se crea siguiendo las instrucciones de `app/README.md`. Una vez creada,
+desde `app/`:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env        # completar MYSQL_PASSWORD
+.\.venv\Scripts\python.exe -m flask --app app:create_app run
+```
+
+Abrir <http://127.0.0.1:5000>. Para probar la trazabilidad reversa sirve el código de pallet
+`001761234500000001`, generado por la carga de datos.
 
 ---
 
