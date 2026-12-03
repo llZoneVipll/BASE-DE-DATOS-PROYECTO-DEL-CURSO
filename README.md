@@ -1,92 +1,152 @@
 # Sistema de Trazabilidad Agroexportadora, Control de Pequeños Productores y Auditoría de Acopio
 
-Proyecto del curso **Base de Datos I** · UNMSM · Semestre 2026-2
-Docente: Chávez Soto, Jorge Luis
+**Entrega final** · Curso **Base de Datos I** · UNMSM, Facultad de Ingeniería de Sistemas e Informática
+Semestre 2026-2 · Docente: Chávez Soto, Jorge Luis
+Consultora: **TrazAndes Consulting S.A.C.** · Grupo 07
 
-Base de datos relacional en **MySQL 8.x** que garantiza la trazabilidad de punta a punta, desde la parcela hasta el contenedor marítimo.
+Base de datos relacional en MySQL 8 que acredita la trazabilidad de punta a punta, desde la
+parcela del pequeño productor hasta el contenedor marítimo, y que hace cumplir dentro del
+propio motor las reglas sanitarias y de liquidación que hoy dependen de controles manuales.
 
-## Equipo y responsabilidades (Entrega Parcial 2)
+---
 
-| Integrante | Responsabilidad | Archivos |
+## 1. Dónde está cada cosa
+
+Esta sección responde qué contiene el paquete y dónde encontrar cada archivo.
+
+| Lo que busca | Carpeta | Contenido |
 |---|---|---|
-| Laurente | Documentación, seguridad y catálogos | `docs/`, `02_seguridad.sql`, `03_catalogos.sql`, `08_pruebas.sql` |
-| Bujaico | Objetos de BD: Acopio, Calidad y Embarque | `05_objetos_acopio_embarque.sql`, `pruebas/pruebas_acopio.sql` |
-| Pacara | Objetos de BD: Campo y Control Fitosanitario | `04_objetos_campo_fitosanitario.sql`, `pruebas/pruebas_campo.sql` |
-| Matias | Modelo Lógico, esquema físico y carga de Acopio y Embarque | `modelos/logico/`, `docs/convenciones.md`, `01_esquema.sql`, `07_carga_acopio_embarque.sql` |
-| Castro | Procesos de negocio y carga de Campo | `modelos/procesos-bizagi/`, `06_carga_campo.sql` |
+| **Entrega parcial 1** | `docs/entrega-1/` | Perfil del proyecto, gestión del proyecto, la empresa, procesos y reglas de negocio, modelo conceptual. |
+| **Entrega parcial 2** | `modelos/logico/` y `scripts/` | Modelo lógico corregido por áreas (`Modelo_Logico_Entrega2.pdf` y sus fuentes) y la base implementada con sus scripts. |
+| **Informe Ejecutivo** | `docs/entrega-final/INFORME_EJECUTIVO_FINAL.pdf` | Dirigido a la Gerencia General. Presentación corporativa, objetivos, resumen ejecutivo, costos y beneficios, informe de logros, recomendaciones, actas y participación. |
+| **Informe Técnico** | `docs/entrega-final/INFORME_TECNICO_FINAL.pdf` | Dirigido a la gerencia y asesoría en TI. Objetivos técnicos, funcionalidades, alcances y limitaciones, procesos, reglas, los tres modelos de datos, inventario de objetos y esquema implementado. |
+| **Documentos de soporte** | `docs/entrega-final/` | Propuesta técnica de infraestructura y DBMS, propuesta económica y políticas de seguridad y respaldo. |
+| **Modelo conceptual** | `modelos/conceptual/` | Archivo fuente `.drawio` en notación de Chen extendida. |
+| **Modelo lógico** | `modelos/logico/` | Fuentes `.dot`, vectoriales `.svg`, imágenes `.png` y el PDF por áreas de información. |
+| **Modelo físico** | `modelos/fisico/` | Fuentes `.dot`, `.svg`, `.png`, el PDF en A3 y el script que lo regenera desde el esquema instalado. Ver `LEEME_MODELO_FISICO.md`. |
+| **Procesos de negocio** | `modelos/procesos-bizagi/` | Los cuatro procesos en Bizagi (`.bpm`) con sus exportaciones `.png`. |
+| **Scripts de esquema, usuarios, objetos y carga** | `scripts/01` a `scripts/07` | Ver el orden en la sección 3. |
+| **Scripts de objetos de programación** | `scripts/04` y `scripts/05` | Procedimientos, funciones, vistas y disparadores. |
+| **Scripts de prueba de funcionalidades** | `scripts/08_pruebas.sql` y `scripts/pruebas/` | 97 casos que validan las reglas de negocio. |
+| **Exportación de la base de datos** | `respaldo/` | `agro_trazabilidad_dev_d7105bb.sql`, generado con la cuenta técnica de respaldo. |
+| **Evidencia de ejecución** | `docs/entrega-final/salida_pruebas.txt` y `docs/entrega-final/evidencia/` | Salida de consola de la instalación con las 97 pruebas, y verificación del respaldo con su SHA-256. |
+| **Código fuente de la aplicación** | `app/` | Aplicación Flask con tres pantallas sobre la misma base. |
+| **Inventario y dimensionamiento** | `docs/` | `inventario-objetos.md`, `dimensionamiento.md`, `convenciones.md`, `revision-nombres.md`. |
 
-## Cómo ejecutar
+---
 
-Requisitos: MySQL 8.x. Todos los archivos están en UTF-8 y la base usa `utf8mb4`.
+## 2. Qué se entrega, en una página
 
-Los scripts se ejecutan sobre una instancia limpia, en este orden:
+| | |
+|---|---|
+| Motor | MySQL 8.0 · InnoDB · utf8mb4 |
+| Tablas | 24 |
+| Llaves foráneas | 26 |
+| Índices | 67 |
+| Vistas · funciones · procedimientos | 4 · 3 · 26 |
+| Disparadores | 12 |
+| Roles y usuarios | 6 y 6, bajo mínimo privilegio |
+| Pruebas automáticas | **97 aprobadas de 97, 0 fallidas** |
+| Datos de demostración | 100 productores · 200 parcelas · 300 lotes · 800 tickets · 140 pallets · 8 contenedores · 4 embarques |
+| Instalación completa | Desde cero, con un solo comando, en menos de un minuto |
 
-1. `01_esquema.sql`
-2. `02_seguridad.sql`
-3. `03_catalogos.sql`
-4. `04_objetos_campo_fitosanitario.sql`
-5. `05_objetos_acopio_embarque.sql`
-6. `06_carga_campo.sql`
-7. `07_carga_acopio_embarque.sql`
-8. `08_pruebas.sql`
+---
 
-Para correrlos todos de una vez, desde la carpeta `scripts/`:
+## 3. Cómo instalar y verificar
 
-```
-# PowerShell
-mysql -u root -p --default-character-set=utf8mb4 --local-infile=1 -e "source ejecutar_todo.sql"
+Requisito: MySQL 8.0 o superior, instancia limpia. Todos los archivos están en UTF-8.
 
+**Paso 1 — Instalar.** Desde la carpeta `scripts/`:
+
+```bash
 # CMD o Linux
 mysql -u root -p --default-character-set=utf8mb4 --local-infile=1 < ejecutar_todo.sql
+
+# PowerShell
+mysql -u root -p --default-character-set=utf8mb4 --local-infile=1 -e "source ejecutar_todo.sql"
 ```
 
-Las cargas corren con los triggers activos, de modo que quede comprobado que las reglas de negocio funcionan con los datos de prueba.
+Ese único comando crea el esquema, los roles y usuarios, los catálogos, todos los objetos de
+programación, carga los datos de demostración y ejecuta las 97 pruebas. Las cargas corren con
+los disparadores activos, de modo que queda comprobado que las reglas se cumplen sobre datos
+reales y no solo sobre casos preparados.
 
-**Resultado esperado** (sobre MySQL 8.0 limpio, sin errores):
+**Paso 2 — Comprobar.** Al final de la salida debe aparecer:
 
-| Dato cargado | Cantidad |
+```
+pruebas_totales   aprobadas   fallidas
+97                97          0
+```
+
+Las pruebas identifican sus registros con el prefijo `TST-` y los eliminan al terminar, así que
+la base queda exactamente como la dejaron las cargas. La salida de una ejecución real está en
+`docs/entrega-final/salida_pruebas.txt`.
+
+**Paso 3 — Levantar la aplicación.** Desde `app/`, copiar `.env.example` a `.env`, completar la
+contraseña y ejecutar `python app.py`.
+
+---
+
+## 4. Restaurar desde el respaldo
+
+El archivo `respaldo/agro_trazabilidad_dev_d7105bb.sql` se generó con la cuenta de mínimo
+privilegio `usr_respaldo`, tal como lo prescribe el documento de políticas:
+
+```bash
+mysqldump -u usr_respaldo -p --single-transaction --routines --triggers --events \
+  --no-tablespaces --hex-blob --default-character-set=utf8mb4 \
+  --result-file=agro_trazabilidad_dev_d7105bb.sql agro_trazabilidad
+```
+
+No incluye `CREATE DATABASE`, de modo que puede restaurarse en el esquema que se desee sin
+sobrescribir una base existente:
+
+```bash
+mysql -u root -p -e "CREATE DATABASE restaurada CHARACTER SET utf8mb4;"
+mysql -u root -p --default-character-set=utf8mb4 restaurada < respaldo/agro_trazabilidad_dev_d7105bb.sql
+mysql -u root -p -e "SELECT COUNT(*) FROM restaurada.parcela;"   -- debe devolver 200
+```
+
+La verificación de la restauración y el SHA-256 del archivo están en
+`docs/entrega-final/evidencia/Verificacion_Respaldo_d7105bb.txt`.
+
+---
+
+## 5. Correspondencia con el modelo conceptual
+
+| Elemento del diagrama de Chen | Tabla |
 |---|---|
-| Productores / parcelas / lotes | 100 / 200 / 300 |
-| Certificaciones / tratamientos / inspecciones | 230 / 500 / 300 |
-| Tickets de acopio (con control de calidad y liquidación) | 800 (≈180 t recibidas, ≈158 t netas) |
-| Pallets / líneas ticket–pallet / cajas en pallets | 140 / 850 / 13 977 |
-| Consolidaciones / contenedores / embarques | 140 / 8 / 4 |
-
-`08_pruebas.sql` ejecuta 53 pruebas de las reglas de negocio (12 de Campo, 36 de Acopio y Embarque y 5 de ingreso a planta y datos de pago). Cada una termina en PASS o FAIL y al final muestra el resumen. Las pruebas usan datos con prefijo `TST-` y los borran al terminar: la base queda tal como la dejaron las cargas.
-
-Los scripts `04` a `08` empiezan con `USE agro_trazabilidad;`, así que también pueden correrse de forma individual (siempre después de `01`).
-
-## Relación con el modelo conceptual (Entrega 1)
-
-| Elemento del diagrama | Tabla |
-|---|---|
-| Productor (generalización: cooperativa / independiente / proveedor directo) | `productor` + `tipo_asociacion` |
+| Productor, con generalización disjunta (cooperativa / independiente / proveedor directo) | `productor` + `tipo_asociacion` |
 | Parcela · Lote agrícola (entidad débil) | `parcela` · `lote_agricola` |
 | Certificación · Tratamiento fitosanitario (fecha de liberación derivada) | `certificacion` · `tratamiento_fitosanitario` |
 | Inspección pre-cosecha (número de acta) | `inspeccion_pre_cosecha` |
 | Ticket de acopio · Control de calidad | `ticket_acopio` · `control_calidad` (+ `tarifa`, `liquidacion`) |
-| Pallet · relación "conforma" (Ticket N:M Pallet) | `pallet` · `ticket_pallet` |
+| Pallet · relación «conforma» (Ticket N:M Pallet) | `pallet` · `ticket_pallet` |
 | Consolidación (entidad asociativa Pallet N:M Contenedor) | `consolidacion` |
-| Contenedor marítimo · Embarque marítimo (1:N, "se despacha en") | `contenedor_maritimo` (`id_embarque`) · `embarque_maritimo` |
+| Contenedor marítimo · Embarque marítimo (1:N, «se despacha en») | `contenedor_maritimo` (`id_embarque`) · `embarque_maritimo` |
 
-## Convenciones de nomenclatura
+Las convenciones de nomenclatura aplicadas a tablas, columnas, claves, índices y objetos de
+programación están en [`docs/convenciones.md`](docs/convenciones.md), y su revisión final en
+[`docs/revision-nombres.md`](docs/revision-nombres.md).
 
-Ver [`docs/convenciones.md`](docs/convenciones.md).
+---
 
-## Estructura del repositorio
+## 6. Equipo y responsabilidades
 
-```
-docs/                  Documentos de cada entrega y convenciones
-modelos/conceptual/    Modelo de Datos Conceptual (Chen extendido)
-modelos/logico/        Modelo de Datos Lógico
-modelos/procesos-bizagi/  Modelo de Procesos de Negocio
-scripts/               Scripts SQL numerados en orden de ejecución
-scripts/pruebas/       Casos de prueba por área
-```
+| Integrante | Responsabilidad en la entrega final |
+|---|---|
+| Laurente Matos, José Eduardo | Coordinación, informe ejecutivo, seguridad y catálogos, pruebas e integración |
+| Bujaico Bustillos, Jordy Bryan | Objetos de acopio, calidad, liquidación y embarque; propuesta económica |
+| Castro Acuña, Jose Manuel | Procesos de negocio, carga de campo, aplicación cliente y propuesta técnica |
+| Matias Lomas, Juan Jesus | Esquema físico, modelo lógico, carga de acopio e informe técnico |
+| Pacara Ponciano, José Miguel | Objetos de campo y control fitosanitario, inventario de objetos y dimensionamiento |
 
-## Flujo de trabajo
+---
 
-- `main`: solo lo que ya pasó la integración. `dev`: rama de integración.
-- Cada integrante trabaja en su propia rama (`apellido/tema`) y la une a `dev` con un pull request revisado por otro compañero.
-- Los cambios al esquema (`01_esquema.sql`) se piden a Matias mediante un issue.
-- No se suben contraseñas reales.
+## 7. Flujo de trabajo del repositorio
+
+Rama `main` para lo integrado y verificado; rama `dev` para la integración. Cada integrante
+trabajó en su propia rama `apellido/tema` y la unió a `dev` mediante un pull request revisado
+por otro compañero. Los cambios al esquema se solicitaron a su responsable. No se subieron
+contraseñas reales: las de los scripts son de demostración y deben sustituirse antes de
+cualquier uso en producción.
