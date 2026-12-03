@@ -294,8 +294,8 @@ BEGIN
 END//
 
 -- Trigger para validar que el lote cumpla requisitos antes de habilitarlo para cosecha
-DROP TRIGGER IF EXISTS trg_valida_habilitacion_lote//
-CREATE TRIGGER trg_valida_habilitacion_lote
+DROP TRIGGER IF EXISTS trg_lote_agricola_bu_habilitacion//
+CREATE TRIGGER trg_lote_agricola_bu_habilitacion
 BEFORE UPDATE ON lote_agricola
 FOR EACH ROW
 BEGIN

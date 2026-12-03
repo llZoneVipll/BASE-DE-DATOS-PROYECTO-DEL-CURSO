@@ -7,11 +7,11 @@
 SET NAMES utf8mb4;
 USE agro_trazabilidad;
 
-DROP PROCEDURE IF EXISTS sp_carga_campo_castro;
+DROP PROCEDURE IF EXISTS sp_cargar_campo;
 
 DELIMITER $$
 
-CREATE PROCEDURE sp_carga_campo_castro()
+CREATE PROCEDURE sp_cargar_campo()
 BEGIN
     DECLARE i INT DEFAULT 1;
     DECLARE j INT DEFAULT 1;
@@ -178,10 +178,10 @@ BEGIN
         SELECT COUNT(*)
         FROM information_schema.TRIGGERS
         WHERE TRIGGER_SCHEMA = DATABASE()
-          AND TRIGGER_NAME = 'trg_valida_habilitacion_lote'
+          AND TRIGGER_NAME = 'trg_lote_agricola_bu_habilitacion'
     ) = 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = '06_carga_campo: falta trg_valida_habilitacion_lote. Ejecute 04_objetos_campo_fitosanitario.sql.';
+        SET MESSAGE_TEXT = '06_carga_campo: falta trg_lote_agricola_bu_habilitacion. Ejecute 04_objetos_campo_fitosanitario.sql.';
     END IF;
 
     -- Evitar duplicar la carga
@@ -548,8 +548,8 @@ END$$
 
 DELIMITER ;
 
-CALL sp_carga_campo_castro();
-DROP PROCEDURE sp_carga_campo_castro;
+CALL sp_cargar_campo();
+DROP PROCEDURE sp_cargar_campo;
 
 -- Verificación de cantidades
 SELECT 'productor' AS tabla, COUNT(*) AS filas

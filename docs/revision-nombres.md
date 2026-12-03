@@ -21,8 +21,8 @@
 | Vistas | 4 | 4 | 0 |
 | Funciones | 3 | 3 | 0 |
 | Procedimientos persistentes | 26 | 25 | 1 (patron `sp_mantenimiento_`) |
-| Triggers | 12 | 11 | 1 |
-| Procedimientos temporales | 6 | 5 | 1 |
+| Triggers | 12 | 12 | 0 |
+| Procedimientos temporales | 6 | 6 | 0 |
 
 Las tablas, columnas, llaves, restricciones, indices, vistas y funciones cumplen `snake_case`, singular y los prefijos acordados.
 
@@ -30,21 +30,21 @@ Las tablas, columnas, llaves, restricciones, indices, vistas y funciones cumplen
 
 ## 2. Observaciones
 
-### 2.1 Trigger `trg_valida_habilitacion_lote`
+### 2.1 Trigger `trg_lote_agricola_bu_habilitacion` (resuelto)
 
 - **Convencion:** `trg_<tabla>_<momento_evento>` (ejemplo: `trg_lote_bu_habilitacion`).
-- **Actual:** `trg_valida_habilitacion_lote` describe la accion, no la tabla ni el momento.
-- **Esperado:** `trg_lote_agricola_bu_habilitacion`.
-- **Origen:** `04_objetos_campo_fitosanitario.sql` (Pacara). Se referencia en `06_carga_campo.sql` (Castro), por lo que el cambio debe coordinarse entre ambos.
-- **Accion:** renombrar en 04 y 06 en el mismo commit, o registrar como excepcion aceptada.
+- **Anterior:** `trg_valida_habilitacion_lote` describia la accion, no la tabla ni el momento.
+- **Actual:** `trg_lote_agricola_bu_habilitacion`.
+- **Origen:** `04_objetos_campo_fitosanitario.sql` (Pacara). Se referencia en `06_carga_campo.sql` (Castro).
+- **Accion:** renombrado en 04 y 06 en el mismo commit.
 
-### 2.2 Procedimiento `sp_carga_campo_castro`
+### 2.2 Procedimiento `sp_cargar_campo` (resuelto)
 
 - **Convencion:** `sp_<verbo>_<objeto>`, sin nombres de personas.
-- **Actual:** `sp_carga_campo_castro` incluye el autor.
-- **Esperado:** `sp_cargar_campo`.
+- **Anterior:** `sp_carga_campo_castro` incluia el autor.
+- **Actual:** `sp_cargar_campo`.
 - **Origen:** `06_carga_campo.sql` (Castro). Es temporal (se elimina al final del script), por lo que no queda en la base.
-- **Accion:** renombrar en 06; no afecta otros scripts.
+- **Accion:** renombrado en 06; no afecta otros scripts.
 
 ### 2.3 Patron `sp_mantenimiento_<tabla>`
 
@@ -74,5 +74,5 @@ Las tablas, columnas, llaves, restricciones, indices, vistas y funciones cumplen
 ## 5. Conclusiones para el informe tecnico
 
 - La convencion se cumple en tablas, columnas, llaves, restricciones, indices, vistas y funciones.
-- Quedan dos renombres menores (un trigger y un procedimiento temporal) que dependen de coordinacion con Castro.
+- Los dos renombres menores (el trigger y el procedimiento temporal) quedaron aplicados; la carga se ejecuta sin referencias cruzadas.
 - Se recomienda agregar a `docs/convenciones.md` el patron `sp_mantenimiento_<tabla>` y la excepcion de la PK.

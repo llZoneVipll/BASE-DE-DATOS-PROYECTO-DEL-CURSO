@@ -7,7 +7,7 @@
 **Base:** `agro_trazabilidad` (MySQL 8.0.16+, InnoDB, utf8mb4)
 **Fuente:** `scripts/01_esquema.sql`, `scripts/04_objetos_campo_fitosanitario.sql`, `scripts/05_objetos_acopio_embarque.sql`, `scripts/06_carga_campo.sql`
 
-Resumen: **24 tablas**, **4 vistas**, **3 funciones**, **26 procedimientos persistentes**, **12 triggers**. Los procedimientos de prueba (`sp_pruebas_*`) y el de carga (`sp_carga_campo_castro`) son temporales: se eliminan al terminar su script.
+Resumen: **24 tablas**, **4 vistas**, **3 funciones**, **26 procedimientos persistentes**, **12 triggers**. Los procedimientos de prueba (`sp_pruebas_*`) y el de carga (`sp_cargar_campo`) son temporales: se eliminan al terminar su script.
 
 ---
 
@@ -136,7 +136,7 @@ Convenciones: `uq_` unico, `ck_` check, `fk_` llave foranea, `idx_` indice. Las 
 
 ### Carga de datos (06)
 
-`sp_carga_campo_castro` no es persistente: se crea, se ejecuta y se elimina dentro de `06_carga_campo.sql` (ver seccion 7).
+`sp_cargar_campo` no es persistente: se crea, se ejecuta y se elimina dentro de `06_carga_campo.sql` (ver seccion 7).
 
 ---
 
@@ -144,7 +144,7 @@ Convenciones: `uq_` unico, `ck_` check, `fk_` llave foranea, `idx_` indice. Las 
 
 | Trigger | Tabla | Momento/evento | Finalidad | Script |
 |---|---|---|---|---|
-| `trg_valida_habilitacion_lote` | `lote_agricola` | BEFORE UPDATE | Exige certificacion vigente, inspeccion aprobada y carencia cumplida para habilitar | 04 |
+| `trg_lote_agricola_bu_habilitacion` | `lote_agricola` | BEFORE UPDATE | Exige certificacion vigente, inspeccion aprobada y carencia cumplida para habilitar | 04 |
 | `trg_lote_agricola_bi_habilitacion` | `lote_agricola` | BEFORE INSERT | Un lote nuevo no puede nacer habilitado | 04 |
 | `trg_inspeccion_pre_cosecha_bi_inspector` | `inspeccion_pre_cosecha` | BEFORE INSERT | Solo un inspector autorizado emite el acta | 04 |
 | `trg_inspeccion_pre_cosecha_bu_inspector` | `inspeccion_pre_cosecha` | BEFORE UPDATE | Valida al cambiar de inspector | 04 |
@@ -168,7 +168,7 @@ Convenciones: `uq_` unico, `ck_` check, `fk_` llave foranea, `idx_` indice. Las 
 | `sp_pruebas_reglas_planta` | `pruebas/pruebas_reglas_planta.sql` | Se elimina al final del script |
 | `sp_pruebas_mantenimiento_acopio` | `pruebas/pruebas_mantenimiento_acopio.sql` | Se elimina al final del script |
 | `sp_pruebas_mantenimiento_campo` | `pruebas/pruebas_mantenimiento_campo.sql` | Se elimina al final del script |
-| `sp_carga_campo_castro` | `06_carga_campo.sql` | Carga de datos de ejemplo; se crea, ejecuta y elimina en el mismo script |
+| `sp_cargar_campo` | `06_carga_campo.sql` | Carga de datos de ejemplo; se crea, ejecuta y elimina en el mismo script |
 
 ---
 

@@ -66,7 +66,7 @@ Ajusta el usuario y el host en esas líneas si configuraste otra cuenta. Las lec
 
 ### Pantalla de campo
 
-`campo.py` registra el blueprint `/campo`. Busca un lote por código y muestra su estado, las certificaciones de la parcela (`vw_certificaciones_vigentes_o_vencer`), las inspecciones pre-cosecha y los tratamientos con su carencia. Como `codigo_lote` solo es único dentro de cada parcela, la búsqueda admite el código catastral opcional y, si hay varias coincidencias, muestra una lista para elegir el lote por parcela. El botón **Habilitar para cosecha** actualiza `lote_agricola.estado`: el trigger `trg_valida_habilitacion_lote` acepta o rechaza la operación y el mensaje se muestra en la pantalla.
+`campo.py` registra el blueprint `/campo`. Busca un lote por código y muestra su estado, las certificaciones de la parcela (`vw_certificaciones_vigentes_o_vencer`), las inspecciones pre-cosecha y los tratamientos con su carencia. Como `codigo_lote` solo es único dentro de cada parcela, la búsqueda admite el código catastral opcional y, si hay varias coincidencias, muestra una lista para elegir el lote por parcela. El botón **Habilitar para cosecha** actualiza `lote_agricola.estado`: el trigger `trg_lote_agricola_bu_habilitacion` acepta o rechaza la operación y el mensaje se muestra en la pantalla.
 
 Ejecuta estos permisos como administrador de MySQL después de cargar los scripts:
 
