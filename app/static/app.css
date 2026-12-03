@@ -38,3 +38,11 @@ th { background: #e8f0e9; }
 tbody tr:last-child td { border-bottom: 0; }
 .notice { padding: 0.75rem 1rem; background: #e8f0e9; border-radius: 0.4rem; }
 .error { color: #7b241a; background: #fbe9e4; }
+.success { color: #174b34; background: #e2f1e5; }
+.details { display: grid; gap: 0.85rem 2rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin: 0 0 1rem; padding: 1rem; background: #fff; border: 1px solid #d7e0d9; border-radius: 0.75rem; }
+.details dt { font-weight: 650; color: #43584a; }
+.details dd { margin: 0.15rem 0 0; }
+.pill { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; background: #e8f0e9; color: #174b34; font-size: 0.85rem; font-weight: 650; }
+.pill.danger { background: #fbe9e4; color: #7b241a; }
+.actions { margin-top: 1rem; }
+.actions .hint { margin: 0.55rem 0 0; color: #43584a; font-size: 0.92rem; }
